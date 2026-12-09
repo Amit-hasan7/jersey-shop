@@ -133,14 +133,18 @@ function Cart() {
 }
 
 function Auth() {
-  const nav = useNavigate(); const [mode, setMode] = useState('login'); const [f, setF] = useState({}); const [err, setErr] = useState('')
+  const nav = useNavigate(); const [mode, setMode] = useState('login'); const [f, setF] = useState({}); const [err, setErr] = useState(''); const [msg, setMsg] = useState('')
   const set = k => e => setF({ ...f, [k]: e.target.value })
   const submit = async e => {
-    e.preventDefault(); setErr('')
-    const { error } = mode === 'login'
-      ? await supabase.auth.signInWithPassword({ email: f.email, password: f.password })
-      : await supabase.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.name, phone: f.phone } } })
-    error ? setErr(error.message) : nav('/')
+    e.preventDefault(); setErr(''); setMsg('')
+    if (mode === 'login') {
+      const { error } = await supabase.auth.signInWithPassword({ email: f.email, password: f.password })
+      return error ? setErr(error.message) : nav('/')
+    }
+    const { data, error } = await supabase.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.name, phone: f.phone } } })
+    if (error) return setErr(error.message)
+    if (!data.session) return setMsg('Account created. Check your email inbox to confirm it, then log in.')
+    nav('/')
   }
   return (
     <form onSubmit={submit} className="max-w-sm mx-auto space-y-3">
@@ -149,6 +153,7 @@ function Auth() {
       <input className="inp" type="email" placeholder="Email" required onChange={set('email')} />
       <input className="inp" type="password" placeholder="Password (min 6)" minLength={6} required onChange={set('password')} />
       {err && <p className="text-kit text-sm">{err}</p>}
+      {msg && <p className="text-turf text-sm">{msg}</p>}
       <button className="btn w-full">{mode === 'login' ? 'Log in' : 'Sign up'}</button>
       <button type="button" className="underline text-sm" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? 'New here? Create an account' : 'Have an account? Log in'}</button>
     </form>
