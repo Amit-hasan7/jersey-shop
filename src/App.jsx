@@ -213,6 +213,7 @@ function MyOrders() {
 function Admin() {
   const [tab, setTab] = useState('orders'); const [orders, setOrders] = useState([]); const [products, setProducts] = useState([])
   const [f, setF] = useState({ sizes: 'S,M,L,XL' }); const [file, setFile] = useState(null); const [msg, setMsg] = useState('')
+  const [editing, setEditing] = useState(null); const [ef, setEf] = useState({}); const [efile, setEfile] = useState(null); const [emsg, setEmsg] = useState(''); const [busyEdit, setBusyEdit] = useState(false)
   const load = () => { supabase.from('orders').select('*').order('created_at', { ascending: false }).then(({ data }) => setOrders(data || [])); supabase.from('products').select('*').order('created_at', { ascending: false }).then(({ data }) => setProducts(data || [])) }
   useEffect(load, [])
   const setStatus = async (id, status, extra = {}) => { await supabase.from('orders').update({ status, ...extra }).eq('id', id); load() }
@@ -228,6 +229,31 @@ function Admin() {
     setMsg(error ? error.message : 'Product added'); if (!error) { e.target.reset(); setFile(null); load() }
   }
   const set = k => e => setF({ ...f, [k]: e.target.value })
+  const setE = k => e => setEf({ ...ef, [k]: e.target.value })
+  const startEdit = p => {
+    setEditing(p); setEfile(null); setEmsg('')
+    setEf({ name: p.name, category: p.category, price: p.price, stock: p.stock, sizes: (p.sizes || []).join(', '), colors: (p.colors || []).join(', '), image_url: p.image_url || null })
+  }
+  const cancelEdit = () => { setEditing(null); setEfile(null); setEmsg('') }
+  const saveEdit = async e => {
+    e.preventDefault(); setBusyEdit(true); setEmsg('')
+    let image_url = ef.image_url || null
+    if (efile) {
+      const path = `${Date.now()}-${efile.name.replace(/[^\w.]/g, '_')}`
+      const { error } = await supabase.storage.from('products').upload(path, efile)
+      if (error) { setBusyEdit(false); return setEmsg(error.message) }
+      image_url = supabase.storage.from('products').getPublicUrl(path).data.publicUrl
+    }
+    const { error } = await supabase.from('products').update({
+      name: ef.name, category: ef.category, price: +ef.price, stock: +ef.stock,
+      sizes: (ef.sizes || '').split(',').map(s => s.trim()).filter(Boolean),
+      colors: (ef.colors || '').split(',').map(s => s.trim()).filter(Boolean),
+      image_url,
+    }).eq('id', editing.id)
+    setBusyEdit(false)
+    if (error) return setEmsg(error.message)
+    cancelEdit(); load()
+  }
   const revenue = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0)
   return (
     <div className="space-y-4">
@@ -252,9 +278,32 @@ function Admin() {
           <input className="inp" placeholder="Sizes: S,M,L,XL" defaultValue="S,M,L,XL" onChange={set('sizes')} /><input className="inp" placeholder="Colors: Red,Blue" onChange={set('colors')} />
           <input type="file" accept="image/*" onChange={e => setFile(e.target.files[0])} /><button className="btn">Add product</button>{msg && <p className="text-sm md:col-span-2">{msg}</p>}
         </form>
-        {products.map(p => <div key={p.id} className="bg-white p-2 flex items-center gap-3 text-sm"><img src={p.image_url} alt="" className="w-12 h-12 object-cover" /><span className="flex-1">{p.name} · {taka(p.price)} · stock {p.stock}</span>
-          <button onClick={async () => { await supabase.from('products').update({ active: !p.active }).eq('id', p.id); load() }}>{p.active ? 'Hide' : 'Show'}</button>
-          <button className="text-kit" onClick={async () => { if (confirm('Delete this product?')) { await supabase.from('products').delete().eq('id', p.id); load() } }}>Delete</button></div>)}
+        {products.map(p => <React.Fragment key={p.id}>
+          <div className="bg-white p-2 flex items-center gap-3 text-sm flex-wrap">
+            <img src={p.image_url} alt="" className="w-12 h-12 object-cover" /><span className="flex-1">{p.name} · {taka(p.price)} · stock {p.stock}{!p.active && <span className="text-ink/50"> · hidden</span>}</span>
+            <button onClick={() => startEdit(p)}>Edit</button>
+            <button onClick={async () => { await supabase.from('products').update({ active: !p.active }).eq('id', p.id); load() }}>{p.active ? 'Hide' : 'Show'}</button>
+            <button className="text-kit" onClick={async () => { if (confirm('Delete this product?')) { await supabase.from('products').delete().eq('id', p.id); load() } }}>Delete</button>
+          </div>
+          {editing?.id === p.id && <form onSubmit={saveEdit} className="bg-white p-4 grid md:grid-cols-2 gap-2 border-l-4 border-turf">
+            <input className="inp" placeholder="Name" required value={ef.name || ''} onChange={setE('name')} />
+            <input className="inp" placeholder="Category (Club, Country…)" required value={ef.category || ''} onChange={setE('category')} />
+            <input className="inp" type="number" min="0" placeholder="Price" required value={ef.price ?? ''} onChange={setE('price')} />
+            <input className="inp" type="number" min="0" placeholder="Stock" required value={ef.stock ?? ''} onChange={setE('stock')} />
+            <input className="inp" placeholder="Sizes: S,M,L,XL" value={ef.sizes || ''} onChange={setE('sizes')} />
+            <input className="inp" placeholder="Colors: Red,Blue" value={ef.colors || ''} onChange={setE('colors')} />
+            <div className="md:col-span-2 flex items-center gap-3 flex-wrap">
+              {ef.image_url && <img src={ef.image_url} alt="" className="w-12 h-12 object-cover bg-ink/10" />}
+              <input type="file" accept="image/*" onChange={e => setEfile(e.target.files[0])} />
+              <span className="text-xs text-ink/60">Leave empty to keep the current image</span>
+            </div>
+            <div className="md:col-span-2 flex items-center gap-3 flex-wrap">
+              <button className="btn" disabled={busyEdit}>{busyEdit ? 'Saving…' : 'Save changes'}</button>
+              <button type="button" className="underline text-sm" onClick={cancelEdit}>Cancel</button>
+              {emsg && <p className="text-kit text-sm">{emsg}</p>}
+            </div>
+          </form>}
+        </React.Fragment>)}
       </>}
     </div>
   )
