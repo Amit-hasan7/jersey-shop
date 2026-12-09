@@ -1,5 +1,16 @@
 @tailwind base;@tailwind components;@tailwind utilities;
-body{@apply bg-chalk text-ink font-body}
-h1,h2,h3{@apply font-display font-extrabold tracking-tight}
-.btn{@apply bg-turf text-white px-5 py-3 font-semibold hover:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-kit disabled:opacity-50}
-.inp{@apply w-full border border-ink/30 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-kit}
+@layer base{
+html{scroll-behavior:smooth}
+body{@apply bg-chalk text-ink font-body antialiased}
+h1,h2{@apply font-display font-black uppercase tracking-tight}
+h3{@apply font-display font-extrabold tracking-tight}}
+@layer components{
+.btn{@apply inline-flex items-center justify-center gap-2 rounded-full bg-kit text-white px-6 py-3 font-semibold transition hover:bg-[#b81c30] active:scale-[.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 disabled:cursor-not-allowed}
+.inp{@apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 transition focus:border-turf focus-visible:outline focus-visible:outline-2 focus-visible:outline-turf/40}
+.card{@apply bg-white rounded-2xl ring-1 ring-ink/5}
+.stripes{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 28px,transparent 28px 56px)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes stamp{from{opacity:0;transform:scale(1.25) rotate(-4deg)}to{opacity:1;transform:none}}
+.hero-in{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.stamp{animation:stamp .6s .25s cubic-bezier(.2,.8,.2,1) both}
+@media(prefers-reduced-motion:reduce){.hero-in,.stamp{animation:none}html{scroll-behavior:auto}}

@@ -41,7 +41,7 @@ export default function App() {
           <Route path="/admin" element={!ready ? <p className="text-sm">Loading…</p> : isAdmin ? <Admin /> : <Navigate to="/" />} />
         </Routes>
       </main>
-      <footer className="bg-ink text-white/70 text-center py-6 text-sm">© Jersey Shop · Dhaka</footer>
+      <footer className="bg-turf text-white/70 mt-10"><div className="max-w-6xl mx-auto px-4 py-10 flex flex-col md:flex-row gap-3 md:items-center justify-between text-sm"><p className="font-display text-3xl font-black text-white">JERSEY<span className="text-kit">.</span>SHOP</p><p>Delivery across Bangladesh · bKash & cash on delivery</p><p>© Jersey Shop · Dhaka</p></div></footer>
     </Ctx.Provider>
   )
 }
@@ -49,14 +49,17 @@ export default function App() {
 function Header() {
   const { user, isAdmin, cart } = useApp()
   return (
-    <header className="bg-turf text-white">
+    <header className="sticky top-0 z-30 bg-turf/90 backdrop-blur text-white border-b border-white/10">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link to="/" className="font-display text-3xl font-extrabold">JERSEY<span className="text-kit">.</span>SHOP</Link>
-        <nav className="flex gap-5 items-center text-sm font-semibold">
-          {isAdmin && <Link to="/admin">Admin</Link>}
-          {user && <Link to="/orders">My orders</Link>}
-          {user ? <button onClick={() => supabase.auth.signOut()}>Log out</button> : <Link to="/login">Log in</Link>}
-          <Link to="/cart" className="bg-kit px-3 py-1">Cart ({cart.reduce((s, i) => s + i.qty, 0)})</Link>
+        <Link to="/" className="font-display text-3xl font-black tracking-tight">JERSEY<span className="text-kit">.</span>SHOP</Link>
+        <nav className="flex gap-4 items-center text-sm font-medium text-white/80">
+          {isAdmin && <Link className="hover:text-white" to="/admin">Admin</Link>}
+          {user && <Link className="hover:text-white" to="/orders">My orders</Link>}
+          {user ? <button className="hover:text-white" onClick={() => supabase.auth.signOut()}>Log out</button> : <Link className="hover:text-white" to="/login">Log in</Link>}
+          <Link to="/cart" aria-label="Cart" className="relative flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 transition px-3 py-2 text-white">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+            {cart.length > 0 && <span className="bg-kit text-xs font-bold rounded-full min-w-5 h-5 px-1 grid place-items-center">{cart.reduce((s, i) => s + i.qty, 0)}</span>}
+          </Link>
         </nav>
       </div>
     </header>
@@ -67,24 +70,43 @@ function Home() {
   const [products, setProducts] = useState(null)
   const [cat, setCat] = useState('All')
   useEffect(() => { supabase.from('products').select('*').eq('active', true).order('created_at', { ascending: false }).then(({ data }) => setProducts(data || [])) }, [])
-  if (!products) return <p>Loading…</p>
+  if (!products) return <div className="grid grid-cols-2 md:grid-cols-4 gap-5">{[...Array(8)].map((_, i) => <div key={i} className="aspect-[4/5] rounded-2xl bg-ink/10 animate-pulse" />)}</div>
   const cats = ['All', ...new Set(products.map(p => p.category))]
   const list = cat === 'All' ? products : products.filter(p => p.category === cat)
   return (
     <>
-      <section className="bg-turf text-white p-8 md:p-14 mb-8">
-        <h1 className="text-5xl md:text-7xl leading-none">Match day,<br />every day.</h1>
-        <p className="mt-4 max-w-md text-white/80">Club, country and custom jerseys. Delivery across Bangladesh, pay by bKash or on delivery.</p>
+      <section className="stripes relative overflow-hidden rounded-3xl bg-turf text-white mb-6">
+        <div className="grid md:grid-cols-[1.15fr_.85fr] items-center gap-4 p-8 md:p-14">
+          <div className="hero-in">
+            <h1 className="text-6xl md:text-8xl leading-[.9]">Match day,<br />every day.</h1>
+            <p className="mt-5 max-w-md text-white/80 text-lg">Club, country and custom jerseys. Delivery across Bangladesh, pay by bKash or on delivery.</p>
+            <a href="#shop" className="btn mt-7">Shop jerseys</a>
+          </div>
+          <div aria-hidden="true" className="select-none text-center md:text-right">
+            <p className="font-display font-extrabold text-2xl tracking-[.35em] text-white/90 -mb-2 md:-mb-4">DHAKA</p>
+            <p className="stamp font-display font-black text-gold leading-none text-[9rem] md:text-[15rem] drop-shadow-[0_6px_0_rgba(0,0,0,.25)]">10</p>
+          </div>
+        </div>
       </section>
-      <div className="flex gap-2 flex-wrap mb-6">
-        {cats.map(c => <button key={c} onClick={() => setCat(c)} className={`px-4 py-2 border font-semibold ${cat === c ? 'bg-ink text-white border-ink' : 'border-ink/30 bg-white'}`}>{c}</button>)}
+      <div className="grid sm:grid-cols-3 gap-3 mb-10 text-sm font-medium">
+        {['Delivery ৳80 in Dhaka, ৳130 elsewhere', 'Pay securely with bKash', 'Or pay cash on delivery'].map(t => <p key={t} className="card px-4 py-3 text-center">{t}</p>)}
+      </div>
+      <div id="shop" className="flex gap-2 flex-wrap mb-6 scroll-mt-24">
+        {cats.map(c => <button key={c} onClick={() => setCat(c)} className={`px-5 py-2 rounded-full text-sm font-semibold transition ${cat === c ? 'bg-turf text-white' : 'bg-white ring-1 ring-ink/10 hover:ring-ink/30'}`}>{c}</button>)}
       </div>
       {list.length === 0 && <p>No jerseys here yet. Add products from the admin dashboard.</p>}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8">
         {list.map(p => (
-          <Link key={p.id} to={`/product/${p.id}`} className="bg-white block">
-            <img src={p.image_url} alt={p.name} className="aspect-square object-cover w-full bg-ink/10" />
-            <div className="p-3"><h3 className="text-xl leading-tight">{p.name}</h3><p className="font-semibold text-kit">{taka(p.price)}</p></div>
+          <Link key={p.id} to={`/product/${p.id}`} className="group block">
+            <div className="relative overflow-hidden rounded-2xl bg-ink/5 aspect-[4/5]">
+              <img src={p.image_url} alt={p.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+              {p.stock < 1 && <span className="absolute top-3 left-3 bg-ink text-white text-xs font-semibold px-3 py-1 rounded-full">Sold out</span>}
+              {p.stock > 0 && p.stock <= 5 && <span className="absolute top-3 left-3 bg-gold text-ink text-xs font-semibold px-3 py-1 rounded-full">Only {p.stock} left</span>}
+            </div>
+            <div className="pt-3 flex items-start justify-between gap-3">
+              <div><p className="text-xs text-ink/50">{p.category}</p><h3 className="font-body font-semibold text-base leading-snug">{p.name}</h3></div>
+              <p className="font-display text-2xl font-extrabold text-kit shrink-0 leading-none">{taka(p.price)}</p>
+            </div>
           </Link>
         ))}
       </div>
@@ -97,16 +119,16 @@ function Product() {
   const [p, setP] = useState(null); const [size, setSize] = useState(''); const [color, setColor] = useState('')
   useEffect(() => { supabase.from('products').select('*').eq('id', id).single().then(({ data }) => { setP(data); setSize(data?.sizes?.[0] || ''); setColor(data?.colors?.[0] || '') }) }, [id])
   if (!p) return <p>Loading…</p>
-  const Opt = ({ list, val, set }) => <div className="flex gap-2 flex-wrap">{list.map(o => <button key={o} onClick={() => set(o)} className={`px-3 py-1 border ${val === o ? 'bg-ink text-white' : 'bg-white'}`}>{o}</button>)}</div>
+  const Opt = ({ list, val, set }) => <div className="flex gap-2 flex-wrap">{list.map(o => <button key={o} onClick={() => set(o)} className={`min-w-12 h-12 px-4 rounded-xl border-2 font-semibold transition ${val === o ? 'bg-ink text-white border-ink' : 'bg-white border-ink/10 hover:border-ink/40'}`}>{o}</button>)}</div>
   return (
     <div className="grid md:grid-cols-2 gap-8">
-      <img src={p.image_url} alt={p.name} className="w-full bg-ink/10" />
+      <img src={p.image_url} alt={p.name} className="w-full rounded-2xl bg-ink/10 md:sticky md:top-24 self-start" />
       <div className="space-y-4">
         <h1 className="text-5xl">{p.name}</h1><p className="text-3xl font-semibold text-kit">{taka(p.price)}</p>
         <div><p className="font-semibold mb-1">Size</p><Opt list={p.sizes} val={size} set={setSize} /></div>
         {p.colors?.length > 0 && <div><p className="font-semibold mb-1">Color</p><Opt list={p.colors} val={color} set={setColor} /></div>}
         <p className="text-sm">{p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</p>
-        <button className="btn" disabled={p.stock < 1} onClick={() => { add(p, size, color); nav('/cart') }}>Add to cart</button>
+        <button className="btn w-full text-lg" disabled={p.stock < 1} onClick={() => { add(p, size, color); nav('/cart') }}>Add to cart</button>
       </div>
     </div>
   )
@@ -120,7 +142,7 @@ function Cart() {
     <div className="space-y-3">
       <h1 className="text-4xl">Your cart</h1>
       {cart.map(i => (
-        <div key={i.key} className="bg-white p-3 flex gap-4 items-center">
+        <div key={i.key} className="card p-3 flex gap-4 items-center">
           <img src={i.image_url} alt="" className="w-20 h-20 object-cover" />
           <div className="flex-1"><b>{i.name}</b><p className="text-sm">{i.size} {i.color}</p></div>
           <div className="flex items-center gap-2"><button onClick={() => chg(i.key, -1)}>−</button>{i.qty}<button onClick={() => chg(i.key, 1)}>+</button></div>
@@ -129,7 +151,7 @@ function Cart() {
         </div>
       ))}
       <p className="text-right text-2xl font-display font-extrabold">Total {taka(total)}</p>
-      <div className="text-right"><Link to="/checkout" className="btn inline-block">Checkout</Link></div>
+      <div className="text-right"><Link to="/checkout" className="btn">Checkout</Link></div>
     </div>
   )
 }
@@ -188,7 +210,7 @@ function Checkout() {
       <select className="inp" required onChange={set('city')} defaultValue=""><option value="" disabled>City</option><option>Dhaka</option><option>Chattogram</option><option>Sylhet</option><option>Rajshahi</option><option>Khulna</option><option>Other</option></select>
       <label className="flex gap-2"><input type="radio" name="m" checked={f.method === 'cod'} onChange={() => setF({ ...f, method: 'cod' })} />Cash on delivery</label>
       <label className="flex gap-2"><input type="radio" name="m" checked={f.method === 'bkash'} onChange={() => setF({ ...f, method: 'bkash' })} />bKash</label>
-      {f.method === 'bkash' && <div className="bg-white p-3 text-sm space-y-2"><p>Send {taka(total + ship)} to <b>{import.meta.env.VITE_BKASH_NUMBER}</b> (Send Money), then enter the TrxID.</p><input className="inp" placeholder="bKash TrxID" required onChange={set('trx')} /></div>}
+      {f.method === 'bkash' && <div className="card p-3 text-sm space-y-2"><p>Send {taka(total + ship)} to <b>{import.meta.env.VITE_BKASH_NUMBER}</b> (Send Money), then enter the TrxID.</p><input className="inp" placeholder="bKash TrxID" required onChange={set('trx')} /></div>}
       <p>Subtotal {taka(total)} · Delivery {taka(ship)} · <b>Total {taka(total + ship)}</b></p>
       {err && <p className="text-kit text-sm">{err}</p>}
       <button className="btn w-full" disabled={busy}>Place order</button>
@@ -203,7 +225,7 @@ function MyOrders() {
     <div className="space-y-3"><h1 className="text-4xl">My orders</h1>
       {o.length === 0 && <p>No orders yet.</p>}
       {o.map(x => (
-        <div key={x.id} className="bg-white p-4"><div className="flex justify-between"><b>Order #{x.id}</b><b className="text-kit">{x.status}</b></div>
+        <div key={x.id} className="card p-4"><div className="flex justify-between"><b>Order #{x.id}</b><b className="text-kit">{x.status}</b></div>
           <p className="text-sm">{x.items.map(i => `${i.name} (${i.size}) ×${i.qty}`).join(', ')}</p>
           <p className="text-sm">{taka(x.total)} · {x.payment_method === 'cod' ? 'Cash on delivery' : `bKash ${x.payment_status}`}</p>
           <div className="flex gap-1 mt-2">{STATUSES.slice(0, 4).map((s, i) => <div key={s} className={`h-1 flex-1 ${i <= STATUSES.indexOf(x.status) ? 'bg-turf' : 'bg-ink/15'}`} />)}</div></div>
@@ -260,10 +282,10 @@ function Admin() {
   return (
     <div className="space-y-4">
       <h1 className="text-4xl">Admin</h1>
-      <div className="grid grid-cols-3 gap-3 text-center">{[['Orders', orders.length], ['Pending', orders.filter(o => o.status === 'pending').length], ['Revenue', taka(revenue)]].map(([a, b]) => <div key={a} className="bg-white p-3"><p className="text-sm">{a}</p><p className="font-display text-3xl font-extrabold">{b}</p></div>)}</div>
+      <div className="grid grid-cols-3 gap-3 text-center">{[['Orders', orders.length], ['Pending', orders.filter(o => o.status === 'pending').length], ['Revenue', taka(revenue)]].map(([a, b]) => <div key={a} className="card p-3"><p className="text-sm">{a}</p><p className="font-display text-3xl font-extrabold">{b}</p></div>)}</div>
       <div className="flex gap-2">{['orders', 'products'].map(t => <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 border ${tab === t ? 'bg-ink text-white' : 'bg-white'}`}>{t}</button>)}</div>
       {tab === 'orders' && orders.map(o => (
-        <div key={o.id} className="bg-white p-4 text-sm space-y-1">
+        <div key={o.id} className="card p-4 text-sm space-y-1">
           <div className="flex justify-between"><b>#{o.id} · {o.name} · {o.phone}</b><b>{taka(o.total)}</b></div>
           <p>{o.address}</p><p>{o.items.map(i => `${i.name} (${i.size}${i.color ? '/' + i.color : ''}) ×${i.qty}`).join(', ')}</p>
           <p>{o.payment_method === 'cod' ? 'COD' : `bKash TrxID ${o.bkash_trx_id} (${o.payment_status})`}</p>
@@ -274,20 +296,20 @@ function Admin() {
         </div>
       ))}
       {tab === 'products' && <>
-        <form onSubmit={addProduct} className="bg-white p-4 grid md:grid-cols-2 gap-2">
+        <form onSubmit={addProduct} className="card p-4 grid md:grid-cols-2 gap-2">
           <input className="inp" placeholder="Name" required onChange={set('name')} /><input className="inp" placeholder="Category (Club, Country…)" required onChange={set('category')} />
           <input className="inp" type="number" placeholder="Price" required onChange={set('price')} /><input className="inp" type="number" placeholder="Stock" required onChange={set('stock')} />
           <input className="inp" placeholder="Sizes: S,M,L,XL" defaultValue="S,M,L,XL" onChange={set('sizes')} /><input className="inp" placeholder="Colors: Red,Blue" onChange={set('colors')} />
           <input type="file" accept="image/*" onChange={e => setFile(e.target.files[0])} /><button className="btn">Add product</button>{msg && <p className="text-sm md:col-span-2">{msg}</p>}
         </form>
         {products.map(p => <React.Fragment key={p.id}>
-          <div className="bg-white p-2 flex items-center gap-3 text-sm flex-wrap">
+          <div className="card p-2 flex items-center gap-3 text-sm flex-wrap">
             <img src={p.image_url} alt="" className="w-12 h-12 object-cover" /><span className="flex-1">{p.name} · {taka(p.price)} · stock {p.stock}{!p.active && <span className="text-ink/50"> · hidden</span>}</span>
             <button onClick={() => startEdit(p)}>Edit</button>
             <button onClick={async () => { await supabase.from('products').update({ active: !p.active }).eq('id', p.id); load() }}>{p.active ? 'Hide' : 'Show'}</button>
             <button className="text-kit" onClick={async () => { if (confirm('Delete this product?')) { await supabase.from('products').delete().eq('id', p.id); load() } }}>Delete</button>
           </div>
-          {editing?.id === p.id && <form onSubmit={saveEdit} className="bg-white p-4 grid md:grid-cols-2 gap-2 border-l-4 border-turf">
+          {editing?.id === p.id && <form onSubmit={saveEdit} className="card p-4 grid md:grid-cols-2 gap-2 border-l-4 border-turf">
             <input className="inp" placeholder="Name" required value={ef.name || ''} onChange={setE('name')} />
             <input className="inp" placeholder="Category (Club, Country…)" required value={ef.category || ''} onChange={setE('category')} />
             <input className="inp" type="number" min="0" placeholder="Price" required value={ef.price ?? ''} onChange={setE('price')} />
