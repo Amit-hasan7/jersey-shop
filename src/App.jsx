@@ -9,12 +9,14 @@ const STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
 export default function App() {
   const [user, setUser] = useState(null)
   const [isAdmin, setAdmin] = useState(false)
+  const [ready, setReady] = useState(false)
   const [cart, setCart] = useState(() => JSON.parse(localStorage.getItem('cart') || '[]'))
   useEffect(() => localStorage.setItem('cart', JSON.stringify(cart)), [cart])
   useEffect(() => {
     const load = async s => {
       setUser(s?.user ?? null)
       if (s?.user) { const { data } = await supabase.from('profiles').select('is_admin').eq('id', s.user.id).single(); setAdmin(!!data?.is_admin) } else setAdmin(false)
+      setReady(true)
     }
     supabase.auth.getSession().then(({ data }) => load(data.session))
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => load(s))
@@ -36,7 +38,7 @@ export default function App() {
           <Route path="/login" element={<Auth />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/orders" element={<MyOrders />} />
-          <Route path="/admin" element={isAdmin ? <Admin /> : <Navigate to="/" />} />
+          <Route path="/admin" element={!ready ? <p className="text-sm">Loading…</p> : isAdmin ? <Admin /> : <Navigate to="/" />} />
         </Routes>
       </main>
       <footer className="bg-ink text-white/70 text-center py-6 text-sm">© Jersey Shop · Dhaka</footer>
