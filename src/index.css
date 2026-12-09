@@ -1,0 +1,5 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+body{@apply bg-chalk text-ink font-body}
+h1,h2,h3{@apply font-display font-extrabold tracking-tight}
+.btn{@apply bg-turf text-white px-5 py-3 font-semibold hover:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-kit disabled:opacity-50}
+.inp{@apply w-full border border-ink/30 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-kit}
